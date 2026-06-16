@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harita Sınır Belirleme ve Boyama Aracı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger-color: #ef4444;
+            --danger-hover: #dc2626;
+            --success-color: #10b981;
+            --success-hover: #059669;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+            background-image: radial-gradient(circle at 50% -20%, #1e293b, #0f172a);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 350px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-right: 1px solid var(--border-color);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            overflow-y: auto;
+            box-shadow: 4px 0 24px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .sidebar-header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .sidebar-header p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* Controls */
+        .control-group {
+            background: rgba(15, 23, 42, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .custom-file-upload {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 20px;
+            background: var(--accent-color);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.2s ease;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .custom-file-upload:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .color-picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            background: none;
+        }
+        
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+        }
+
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--accent-color);
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-primary:hover { background: rgba(255,255,255,0.15); }
+
+        .btn-danger {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            margin-top: 10px;
+        }
+        .btn-success:hover { background: var(--success-hover); }
+
+        .instructions {
+            margin-top: auto;
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+        .instructions h3 {
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .instructions ol {
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex-grow: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            overflow: auto;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        canvas {
+            display: block;
+            cursor: crosshair;
+            max-width: 100%;
+            max-height: 85vh;
+            object-fit: contain;
+        }
+
+        /* Empty State */
+        .empty-state {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+            color: var(--text-secondary);
+        }
+        
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .empty-state h2 {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h1>Sınır Boyayıcı</h1>
+            <p>Haritalarınıza ve resimlerinize kolayca renkli sınırlar çizin ve alanları belirginleştirin.</p>
+        </div>
+
+        <div class="control-group">
+            <label>1. Görüntü Yükle</label>
+            <label for="imageUpload" class="custom-file-upload">
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                Bilgisayardan Seç
+            </label>
+            <input type="file" id="imageUpload" accept="image/*">
+        </div>
+
+        <div class="control-group">
+            <label>2. Alan Stilini Belirle</label>
+            <div class="color-picker-wrapper">
+                <input type="color" id="fillColor" value="#3b82f6" title="Renk Seç">
+                <input type="range" id="opacitySlider" min="10" max="100" value="40" title="Opaklık">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label>3. Çizim Kontrolleri</label>
+            <div class="buttons-grid">
+                <button id="btnFinishPolygon" class="btn btn-primary" title="Geçerli alanı kapat ve yeni alana başla">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    Alanı Tamamla
+                </button>
+                <button id="btnUndo" class="btn btn-primary" title="Son noktayı geri al">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                    Geri Al
+                </button>
+                <button id="btnClear" class="btn btn-danger" title="Her şeyi temizle">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    Temizle
+                </button>
+            </div>
+            
+            <button id="btnDownload" class="btn btn-success" style="display:none;">
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Sonucu İndir
+            </button>
+        </div>
+
+        <div class="instructions">
+            <h3>Kılavuz</h3>
+            <ol>
+                <li>Görüntüyü yükleyin.</li>
+                <li>Görüntü üzerinde ardışık noktalara tıklayarak sınırları çizin.</li>
+                <li>İlk noktaya yakın tıklarsanız alan otomatik kapanır.</li>
+                <li>Veya "Alanı Tamamla" diyerek bitirebilir, farklı renkle yenisini çizebilirsiniz.</li>
+            </ol>
+        </div>
+    </aside>
+
+    <main class="canvas-area">
+        <div id="emptyState" class="empty-state">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <h2>Görüntü Yok</h2>
+            <p>Başlamak için sol taraftan bir resim seçin.</p>
+        </div>
+        
+        <div class="canvas-wrapper" id="canvasWrapper" style="display:none;">
+            <canvas id="mainCanvas"></canvas>
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('mainCanvas');
+        const ctx = canvas.getContext('2d');
+        const imageUpload = document.getElementById('imageUpload');
+        const fillColorInput = document.getElementById('fillColor');
+        const opacitySlider = document.getElementById('opacitySlider');
+        const btnDownload = document.getElementById('btnDownload');
+        const emptyState = document.getElementById('emptyState');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+
+        let baseImage = new Image();
+        let imageLoaded = false;
+
+        let polygons = [];
+        let currentPoints = [];
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                baseImage = new Image();
+                baseImage.onload = () => {
+                    imageLoaded = true;
+                    emptyState.style.display = 'none';
+                    canvasWrapper.style.display = 'block';
+                    btnDownload.style.display = 'flex';
+                    
+                    canvas.width = baseImage.width;
+                    canvas.height = baseImage.height;
+                    polygons = [];
+                    currentPoints = [];
+                    draw();
+                };
+                baseImage.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function distance(p1, p2) {
+            return Math.sqrt(Math.pow(p1[0]-p2[0], 2) + Math.pow(p1[1]-p2[1], 2));
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if(!imageLoaded) return;
+            const rect = canvas.getBoundingClientRect();
+            
+            // To handle CSS scaling (object-fit / max-width) correctly:
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            
+            if(currentPoints.length > 2) {
+                const firstPoint = currentPoints[0];
+                if(distance([x,y], firstPoint) < 30 * scaleX) {
+                    finishPolygon();
+                    return;
+                }
+            }
+            
+            currentPoints.push([x, y]);
+            draw();
+        });
+
+        function hexToRgba(hex, opacity) {
+            let c;
+            if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)){
+                c= hex.substring(1).split('');
+                if(c.length== 3){
+                    c= [c[0], c[0], c[1], c[1], c[2], c[2]];
+                }
+                c= '0x'+c.join('');
+                return 'rgba('+[(c>>16)&255, (c>>8)&255, c&255].join(',')+','+opacity/100+')';
+            }
+            throw new Error('Bad Hex');
+        }
+
+        function getCurrentColor() {
+            return hexToRgba(fillColorInput.value, opacitySlider.value);
+        }
+
+        function draw() {
+            if(!imageLoaded) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+            
+            polygons.forEach(poly => {
+                if(poly.points.length > 0) {
+                    drawPolygon(poly.points, poly.color, true);
+                }
+            });
+            
+            if(currentPoints.length > 0) {
+                drawPolygon(currentPoints, getCurrentColor(), false);
+                drawMarkers(currentPoints);
+            }
+        }
+
+        function drawPolygon(points, fillStyle, isFinished) {
+            ctx.beginPath();
+            ctx.moveTo(points[0][0], points[0][1]);
+            for(let i=1; i<points.length; i++) {
+                ctx.lineTo(points[i][0], points[i][1]);
+            }
+            if(isFinished || points.length > 2) {
+                ctx.lineTo(points[0][0], points[0][1]);
+            }
+            
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.lineWidth = Math.max(2, canvas.width / 500); 
+            ctx.stroke();
+        }
+
+        function drawMarkers(points) {
+            const markerRadius = Math.max(4, canvas.width / 400);
+            points.forEach((p, index) => {
+                ctx.beginPath();
+                ctx.arc(p[0], p[1], markerRadius, 0, 2*Math.PI);
+                ctx.fillStyle = index === 0 ? '#ff3b30' : '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = Math.max(1, canvas.width / 1000);
+                ctx.strokeStyle = '#000000';
+                ctx.stroke();
+            });
+        }
+
+        function finishPolygon() {
+            if(currentPoints.length > 2) {
+                polygons.push({
+                    points: [...currentPoints],
+                    color: getCurrentColor()
+                });
+            }
+            currentPoints = [];
+            draw();
+        }
+
+        document.getElementById('btnFinishPolygon').addEventListener('click', finishPolygon);
+
+        document.getElementById('btnUndo').addEventListener('click', () => {
+            if(currentPoints.length > 0) {
+                currentPoints.pop();
+            } else if(polygons.length > 0) {
+                const lastPoly = polygons.pop();
+                currentPoints = [...lastPoly.points];
+            }
+            draw();
+        });
+
+        document.getElementById('btnClear').addEventListener('click', () => {
+            polygons = [];
+            currentPoints = [];
+            draw();
+        });
+
+        document.getElementById('btnDownload').addEventListener('click', () => {
+            if(!imageLoaded) return;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(baseImage, 0, 0, canvas.width, canvas.height);
+            polygons.forEach(poly => drawPolygon(poly.points, poly.color, true));
+            if(currentPoints.length > 2) {
+                drawPolygon(currentPoints, getCurrentColor(), true);
+            }
+            
+            const link = document.createElement('a');
+            link.download = 'boyanmis_harita.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            
+            draw(); 
+        });
+
+        fillColorInput.addEventListener('input', draw);
+        opacitySlider.addEventListener('input', draw);
+    </script>
+</body>
+</html>
